@@ -1,0 +1,6 @@
+{
+  "entry": "flacon",
+  "description": "carre",
+  "params": {"shape": "square"},
+  "expect": {}
+}

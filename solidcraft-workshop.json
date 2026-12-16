@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "flacons",
+  "name": "Flacons / Bottles",
+  "kind": "plugin",
+  "version": "1.0.3",
+  "licence": "MIT",
+  "min_app_version": "0.51.0",
+  "summary": "Printable bottles, round or square, with a screw cap, an optional sealing lip and grip ridges.",
+  "description": "README.md",
+  "category": "home",
+  "tags": [
+    "bottle",
+    "flask",
+    "screw-cap",
+    "container",
+    "thread",
+    "3d-printing",
+    "parametric"
+  ],
+  "permissions": [
+    "commands:browser",
+    "commands:component",
+    "commands:document",
+    "commands:occurrence",
+    "commands:plugin",
+    "commands:solid",
+    "commands:timeline"
+  ],
+  "files": [
+    {
+      "asset": "flacons-1.0.3.zip",
+      "role": "package"
+    },
+    {
+      "path": "images/couverture.png",
+      "role": "image"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "entry": "flacon",
+  "description": "carre-anglais",
+  "params": {"lang": "en", "shape_en": "square", "corner_en": 0, "width_en": 40, "height_en": 80, "neck_d_en": 24},
+  "expect": {}
+}

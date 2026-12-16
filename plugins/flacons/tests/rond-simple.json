@@ -1,0 +1,6 @@
+{
+  "entry": "flacon",
+  "description": "rond-simple",
+  "params": {"seal": false, "grip": false, "floor": 1.6},
+  "expect": {}
+}

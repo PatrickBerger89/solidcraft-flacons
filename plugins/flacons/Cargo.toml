@@ -1,0 +1,24 @@
+[package]
+name = "flacons"
+version = "1.0.3"
+edition.workspace = true
+license.workspace = true
+description = "Flacons / Bottles, un plugin SolidCraft : flacons à bouchon vissé, prêts à imprimer"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[example]]
+name = "flacons-manifest"
+path = "examples/manifest.rs"
+
+[dependencies]
+omicore.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wit-bindgen.workspace = true
+
+[dev-dependencies]
+omicore = { workspace = true, features = ["fake"] }

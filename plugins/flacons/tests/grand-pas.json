@@ -1,0 +1,6 @@
+{
+  "entry": "flacon",
+  "description": "grand-pas",
+  "params": {"width": 70, "height": 150, "neck_d": 40, "neck_h": 24, "pitch": 5, "turns": 2, "cap_h": 22, "wall": 2},
+  "expect": {}
+}
