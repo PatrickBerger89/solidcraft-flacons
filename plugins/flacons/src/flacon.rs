@@ -236,58 +236,77 @@ pub fn plan(p: &Params, l: Lang) -> Result<Plan, Failure> {
         grip: p.flag("grip"),
     };
     let n = |x: f64| l.n(x);
+    // Les bornes affichées sont arrondies au dixième du côté permis (`up`, `down`) : la valeur lue
+    // est acceptée.
+    let tours = if plan.turns >= 2.0 { "tours" } else { "tour" };
     let no = |key: &'static str, fr: String, en: String| Err(Failure::Input(key, if l == Lang::Fr { fr } else { en }));
     if square && plan.corner > half - 1.0 {
         let most = half - 1.0;
-        return no("corner", format!("vaut {} mm : {} mm au plus, la moitié du côté moins 1 mm", n(plan.corner), n(most)), format!("is {} mm: {} mm at most, half the side less 1 mm", n(plan.corner), n(most)));
+        return no("corner", format!("{} mm au plus, la moitié du côté moins 1 mm", n(down(most))), format!("{} mm at most, half the side less 1 mm", n(down(most))));
     }
     if plan.floor < plan.wall {
-        return no("floor", format!("vaut {} mm : au moins la paroi, {} mm", n(plan.floor), n(plan.wall)), format!("is {} mm: at least the wall, {} mm", n(plan.floor), n(plan.wall)));
+        return no("floor", format!("au moins la paroi, {} mm", n(plan.wall)), format!("at least the wall, {} mm", n(plan.wall)));
     }
     let least = MIN_BORE + 2.0 * plan.wall;
     if 2.0 * plan.rn < least {
         return no(
             "neck_d",
-            format!("au moins {} mm pour un passage de {} mm", n(least), n(MIN_BORE)),
-            format!("at least {} mm for a {} mm opening", n(least), n(MIN_BORE)),
+            format!("au moins {} mm pour un passage de {} mm", n(up(least)), n(MIN_BORE)),
+            format!("at least {} mm for a {} mm opening", n(up(least)), n(MIN_BORE)),
         );
     }
     let most = widest_neck(half, plan.wall);
     if 2.0 * plan.rn > most + 1e-9 {
-        return no("neck_d", format!("{} mm au plus pour ce flacon", n(most)), format!("{} mm at most for this bottle", n(most)));
+        return no("neck_d", format!("{} mm au plus pour ce flacon", n(down(most))), format!("{} mm at most for this bottle", n(down(most))));
     }
     let least = plan.least_skirt() + 0.5;
     if plan.neck_h < least {
         return no(
             "neck_h",
-            format!("vaut {} mm : au moins {} mm, pour {} tours de filet au pas de {} mm", n(plan.neck_h), n(least), n(plan.turns), n(plan.pitch)),
-            format!("is {} mm: at least {} mm, for {} thread turns at a {} mm pitch", n(plan.neck_h), n(least), n(plan.turns), n(plan.pitch)),
+            format!("au moins {} mm pour {} {tours} de filet au pas de {} mm", n(up(least)), n(plan.turns), n(plan.pitch)),
+            format!("at least {} mm for {} thread turns at a {} mm pitch", n(up(least)), n(plan.turns), n(plan.pitch)),
         );
     }
     let least = plan.neck_h + plan.r0() - plan.rn + plan.floor + 3.0;
     if plan.height < least {
         return no(
             "height",
-            format!("vaut {} mm : au moins {} mm, avec l'épaulement et le col", n(plan.height), n(least)),
-            format!("is {} mm: at least {} mm, with the shoulder and the neck", n(plan.height), n(least)),
+            format!("au moins {} mm avec l'épaulement et le col", n(up(least))),
+            format!("at least {} mm with the shoulder and the neck", n(up(least))),
         );
     }
     let (least, most) = (plan.least_skirt() + plan.cap_t, plan.neck_h - 0.5 + plan.cap_t);
     if plan.cap_h < least {
         return no(
             "cap_h",
-            format!("vaut {} mm : au moins {} mm, pour couvrir le filet", n(plan.cap_h), n(least)),
-            format!("is {} mm: at least {} mm, to cover the thread", n(plan.cap_h), n(least)),
+            format!("au moins {} mm pour couvrir le filet", n(up(least))),
+            format!("at least {} mm to cover the thread", n(up(least))),
         );
     }
     if plan.cap_h > most {
         return no(
             "cap_h",
-            format!("vaut {} mm : {} mm au plus, pour un col de {} mm", n(plan.cap_h), n(most), n(plan.neck_h)),
-            format!("is {} mm: {} mm at most, for a {} mm neck", n(plan.cap_h), n(most), n(plan.neck_h)),
+            format!("{} mm au plus pour un col de {} mm", n(down(most)), n(plan.neck_h)),
+            format!("{} mm at most for a {} mm neck", n(down(most)), n(plan.neck_h)),
         );
     }
     Ok(plan)
+}
+
+/// Une borne basse ou haute arrondie au dixième vers le côté permis.
+pub fn up(x: f64) -> f64 {
+    (x * 10.0 - 1e-6).ceil() / 10.0
+}
+pub fn down(x: f64) -> f64 {
+    (x * 10.0 + 1e-6).floor() / 10.0
+}
+
+/// La hauteur de bouchon permise pour un col : de quoi couvrir le filet, sans descendre plus bas
+/// que le col.
+pub fn cap_range(neck_h: f64, pitch: f64, turns: f64, cap_t: f64) -> (f64, f64) {
+    let w_root = pitch / 2.0 + THREAD_DEPTH * pitch;
+    let skirt = TOP_MARGIN + w_root + turns * pitch + pitch / 2.0 + 0.3;
+    (skirt + cap_t, neck_h - 0.5 + cap_t)
 }
 
 /// Le plus grand col d'un flacon de demi-largeur `half` et de paroi `wall`, en diamètre.
@@ -296,16 +315,26 @@ pub fn widest_neck(half: f64, wall: f64) -> f64 {
 }
 
 /// Dans la fenêtre : un col qui ne rentre plus dans le flacon prend le plus grand diamètre
-/// possible, arrondi au demi-millimètre en dessous.
+/// possible, arrondi au demi-millimètre en dessous ; un bouchon trop haut ou trop bas pour le col
+/// prend la hauteur permise la plus proche, au dixième.
 pub fn adjust(shown: &mut serde_json::Map<String, Value>) -> Vec<&'static str> {
-    let num = |key: &str, default: f64| shown.get(key).and_then(Value::as_f64).unwrap_or(default);
-    let (width, wall, neck) = (num("width", 50.0), num("wall", 1.6), num("neck_d", 28.0));
+    let num = |shown: &serde_json::Map<String, Value>, key: &str, default: f64| shown.get(key).and_then(Value::as_f64).unwrap_or(default);
+    let (width, wall, neck) = (num(shown, "width", 50.0), num(shown, "wall", 1.6), num(shown, "neck_d", 28.0));
+    let mut changed = Vec::new();
     let most = (widest_neck(width / 2.0, wall) * 2.0).floor() / 2.0;
     if neck > widest_neck(width / 2.0, wall) + 1e-9 && most >= MIN_BORE + 2.0 * wall {
         shown.insert("neck_d".into(), json!(most));
-        return vec!["neck_d"];
+        changed.push("neck_d");
     }
-    Vec::new()
+    let (cap_h, neck_h) = (num(shown, "cap_h", 14.0), num(shown, "neck_h", 14.0));
+    let (least, most) = cap_range(neck_h, num(shown, "pitch", 3.0), num(shown, "turns", 1.5), num(shown, "cap_t", 2.0));
+    if least <= most + 1e-9 && (cap_h < least - 1e-9 || cap_h > most + 1e-9) {
+        let (lo, hi) = (up(least), down(most));
+        let fit = if lo <= hi { if cap_h < least { lo } else { hi } } else { round(most) };
+        shown.insert("cap_h".into(), json!(fit));
+        changed.push("cap_h");
+    }
+    changed
 }
 
 /// La contenance, en ml, comme la fenêtre l'affiche.

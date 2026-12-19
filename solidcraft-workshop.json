@@ -3,7 +3,7 @@
   "id": "flacons",
   "name": "Flacons / Bottles",
   "kind": "plugin",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "licence": "MIT",
   "min_app_version": "0.51.0",
   "summary": "Printable bottles, round or square, with a screw cap, an optional sealing lip and grip ridges.",
@@ -29,7 +29,7 @@
   ],
   "files": [
     {
-      "asset": "flacons-1.0.3.zip",
+      "asset": "flacons-1.0.4.zip",
       "role": "package"
     },
     {

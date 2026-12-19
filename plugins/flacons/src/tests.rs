@@ -127,16 +127,18 @@ fn refus() {
     assert_eq!(why, "au moins 8,2 mm pour un passage de 5 mm");
     let (k, why) = refused("flacon", json!({"neck_h": 10}));
     assert_eq!(k, "neck_h");
-    assert!(why.contains("au moins 10,35 mm, pour 1,5 tours de filet au pas de 3 mm"), "{why}");
+    assert_eq!(why, "au moins 10,4 mm pour 1,5 tour de filet au pas de 3 mm");
+    // La borne affichée est acceptée.
+    built("flacon", json!({"width": 80, "height": 70, "neck_d": 70, "neck_h": 10.4, "cap_h": 11.9}));
     let (k, why) = refused("flacon", json!({"height": 29}));
     assert_eq!(k, "height");
     assert!(why.contains("au moins 30 mm"), "{why}");
     let (k, why) = refused("flacon", json!({"cap_h": 11}));
     assert_eq!(k, "cap_h");
-    assert!(why.contains("au moins 11,85 mm"), "{why}");
+    assert_eq!(why, "au moins 11,9 mm pour couvrir le filet");
     let (k, why) = refused("flacon", json!({"lang": "en", "cap_h_en": 16}));
     assert_eq!(k, "cap_h_en");
-    assert!(why.contains("15.5 mm at most, for a 14 mm neck"), "{why}");
+    assert_eq!(why, "15.5 mm at most for a 14 mm neck");
     let (k, why) = refused("flacon", json!({"wall": 0.2}));
     assert_eq!(k, "wall");
     assert!(why.contains("au moins"), "{why}");
@@ -153,7 +155,7 @@ fn dialogue() {
     assert_eq!(out["height_en"]["hint"], "Capacity: 143 ml", "{out}");
     // Un refus s'affiche sous son champ.
     let out = update_fields(&mut h, &mut m, "flacon", &json!({"lang": "fr", "neck_h": 10})).unwrap();
-    assert!(out["neck_h"]["hint"].as_str().unwrap().contains("tours de filet"), "{out}");
+    assert!(out["neck_h"]["hint"].as_str().unwrap().contains("tour de filet"), "{out}");
     // Un flacon plus étroit que son col : le col prend le plus grand diamètre possible, au
     // demi-millimètre, dans les deux langues, et le flacon se construit.
     let out = update_fields(&mut h, &mut m, "flacon", &json!({"lang": "fr", "width": 30, "height": 60, "neck_d": 28})).unwrap();
@@ -161,6 +163,17 @@ fn dialogue() {
     assert_eq!(out["neck_d_en"]["value"], 24.5, "{out}");
     assert!(out["neck_d"].get("hint").is_none(), "{out}");
     assert!(out["height"]["hint"].as_str().unwrap().starts_with("Contenance"), "{out}");
+    // Un bouchon trop haut pour le col prend la plus grande hauteur permise, et le flacon se
+    // construit ; trop bas, la plus petite.
+    let out = update_fields(&mut h, &mut m, "flacon", &json!({"lang": "fr", "width": 80, "height": 70, "neck_d": 70, "neck_h": 10.4, "cap_h": 14})).unwrap();
+    assert_eq!(out["cap_h"]["value"], 11.9, "{out}");
+    assert_eq!(out["cap_h_en"]["value"], 11.9, "{out}");
+    assert!(out["cap_h"].get("hint").is_none(), "{out}");
+    assert!(out["height"]["hint"].as_str().unwrap().starts_with("Contenance"), "{out}");
+    let out = update_fields(&mut h, &mut m, "flacon", &json!({"lang": "fr", "cap_h": 8})).unwrap();
+    assert_eq!(out["cap_h"]["value"], 11.9, "{out}");
+    let out = update_fields(&mut h, &mut m, "flacon", &json!({"lang": "fr", "cap_h": 13})).unwrap();
+    assert!(out.get("cap_h").and_then(|c| c.get("value")).is_none(), "{out}");
     // Un col qui rentre reste.
     let out = update_fields(&mut h, &mut m, "flacon", &json!({"lang": "fr", "width": 30, "neck_d": 20})).unwrap();
     assert_eq!(out["neck_d_en"]["value"], 20, "{out}");
