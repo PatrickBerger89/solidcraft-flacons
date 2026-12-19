@@ -56,7 +56,7 @@ fn manifeste() {
     sorted.sort_unstable();
     assert_eq!(sorted, OWN.to_vec());
     let json: Value = serde_json::from_str(&plugin_json()).unwrap();
-    assert!(json.get("updates").is_none());
+    assert_eq!(json["updates"], serde_json::json!({"github": "PatrickBerger89/solidcraft-flacons"}));
     assert!(json["capabilities"].as_array().unwrap().contains(&json!("user-storage@0.1")));
     let names: Vec<&str> = json["runtime"]["entries"].as_array().unwrap().iter().map(|e| e["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["flacon"]);

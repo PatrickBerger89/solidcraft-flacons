@@ -1,6 +1,6 @@
 [package]
 name = "flacons"
-version = "1.0.4"
+version = "1.0.5"
 edition.workspace = true
 license.workspace = true
 description = "Flacons / Bottles, un plugin SolidCraft : flacons à bouchon vissé, prêts à imprimer"
